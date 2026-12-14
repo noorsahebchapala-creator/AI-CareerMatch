@@ -1,0 +1,11 @@
+# Phase 1-2: FastAPI API, configuration, PDF extraction, and testing dependencies
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.10.0
+pydantic-settings>=2.6.0
+python-multipart>=0.0.20
+pypdf>=7.0.0
+pytest>=8.3.0
+httpx2>=2.0.0
+reportlab>=4.0.0
+
