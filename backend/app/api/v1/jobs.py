@@ -4,7 +4,7 @@
 import json
 import re
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 
 from app.db.connection import get_connection
 from app.db.history import initialize_history_table
@@ -172,6 +172,59 @@ def get_job_matching_history():
             }
             for row in rows
         ]
+    finally:
+        connection.close()
+
+@router.get("/history/paginated")
+def get_paginated_job_matching_history(
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=10, ge=1, le=100),
+):
+    """Retrieve job matching history using pagination."""
+
+    initialize_history_table()
+    connection = get_connection()
+
+    try:
+        total_records = connection.execute(
+            "SELECT COUNT(*) FROM job_match_history"
+        ).fetchone()[0]
+
+        total_pages = (total_records + limit - 1) // limit
+        offset = (page - 1) * limit
+
+        rows = connection.execute(
+            """
+            SELECT *
+            FROM job_match_history
+            ORDER BY id DESC
+            LIMIT ? OFFSET ?
+            """,
+            (limit, offset),
+        ).fetchall()
+
+        items = [
+            {
+                "id": row["id"],
+                "job_title": row["job_title"],
+                "match_percentage": row["match_percentage"],
+                "matched_skills": json.loads(row["matched_skills"]),
+                "missing_skills": json.loads(row["missing_skills"]),
+                "required_skills": json.loads(row["required_skills"]),
+                "recommendations": json.loads(row["recommendations"]),
+                "message": row["message"],
+                "created_at": row["created_at"],
+            }
+            for row in rows
+        ]
+
+        return {
+            "total_records": total_records,
+            "total_pages": total_pages,
+            "current_page": page,
+            "limit": limit,
+            "items": items,
+        }
     finally:
         connection.close()
 
