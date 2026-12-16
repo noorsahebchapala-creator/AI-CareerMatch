@@ -38,3 +38,13 @@ frontend/.vite/
 .DS_Store
 Thumbs.db
 
+# SQLite database files
+*.db
+*.db-journal
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Environment variables
+.env
