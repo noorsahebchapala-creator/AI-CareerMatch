@@ -228,6 +228,66 @@ def get_paginated_job_matching_history(
     finally:
         connection.close()
 
+@router.get("/history/search")
+def search_job_matching_history(
+    job_title: str | None = Query(default=None, min_length=1),
+    min_match: float | None = Query(default=None, ge=0, le=100),
+    max_match: float | None = Query(default=None, ge=0, le=100),
+):
+    """Search and filter job matching history."""
+
+    if (
+        min_match is not None
+        and max_match is not None
+        and min_match > max_match
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="min_match cannot be greater than max_match.",
+        )
+
+    initialize_history_table()
+    connection = get_connection()
+
+    try:
+        query = "SELECT * FROM job_match_history WHERE 1=1"
+        parameters = []
+
+        if job_title:
+            query += " AND job_title LIKE ?"
+            parameters.append(f"%{job_title}%")
+
+        if min_match is not None:
+            query += " AND match_percentage >= ?"
+            parameters.append(min_match)
+
+        if max_match is not None:
+            query += " AND match_percentage <= ?"
+            parameters.append(max_match)
+
+        query += " ORDER BY id DESC"
+
+        rows = connection.execute(
+            query, parameters
+        ).fetchall()
+
+        return [
+            {
+                "id": row["id"],
+                "job_title": row["job_title"],
+                "match_percentage": row["match_percentage"],
+                "matched_skills": json.loads(row["matched_skills"]),
+                "missing_skills": json.loads(row["missing_skills"]),
+                "required_skills": json.loads(row["required_skills"]),
+                "recommendations": json.loads(row["recommendations"]),
+                "message": row["message"],
+                "created_at": row["created_at"],
+            }
+            for row in rows
+        ]
+    finally:
+        connection.close()
+
 @router.get("/history/{history_id}")
 def get_job_matching_history_by_id(history_id: int):
     """Retrieve a single job matching history record by ID."""
