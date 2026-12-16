@@ -211,3 +211,34 @@ def get_job_matching_history_by_id(history_id: int):
         }
     finally:
         connection.close()
+
+@router.delete("/history/{history_id}")
+def delete_job_matching_history(history_id: int):
+    """Delete a job matching history record by ID."""
+
+    initialize_history_table()
+    connection = get_connection()
+
+    try:
+        cursor = connection.execute(
+            """
+            DELETE FROM job_match_history
+            WHERE id = ?
+            """,
+            (history_id,),
+        )
+
+        connection.commit()
+
+        if cursor.rowcount == 0:
+            raise HTTPException(
+                status_code=404,
+                detail="Job matching history record not found.",
+            )
+
+        return {
+            "message": "Job matching history deleted successfully.",
+            "deleted_id": history_id,
+        }
+    finally:
+        connection.close()
