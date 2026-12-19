@@ -161,3 +161,157 @@ def test_profile_with_valid_token(client):
     assert data["full_name"] == "Test Student"
     assert data["email"] == "student@example.com"
     assert data["role"] == "student"
+
+
+def test_user_can_update_own_profile(client):
+    """Verify authenticated users can update their profile."""
+
+    client.post(
+        "/api/v1/auth/register",
+        json={
+            "full_name": "Test Student",
+            "email": "student@example.com",
+            "password": "TestPass123!",
+        },
+    )
+
+    login = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "student@example.com",
+            "password": "TestPass123!",
+        },
+    )
+
+    token = login.json()["access_token"]
+
+    response = client.put(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "full_name": "Updated Student",
+            "email": "updated@example.com",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["full_name"] == "Updated Student"
+    assert response.json()["email"] == "updated@example.com"
+
+
+def test_profile_update_rejects_duplicate_email(client):
+    """Verify users cannot take another user's email."""
+
+    for name, email in [
+        ("Student One", "one@example.com"),
+        ("Student Two", "two@example.com"),
+    ]:
+        client.post(
+            "/api/v1/auth/register",
+            json={
+                "full_name": name,
+                "email": email,
+                "password": "TestPass123!",
+            },
+        )
+
+    login = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "one@example.com",
+            "password": "TestPass123!",
+        },
+    )
+
+    token = login.json()["access_token"]
+
+    response = client.put(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "full_name": "Student One",
+            "email": "two@example.com",
+        },
+    )
+
+    assert response.status_code == 409
+
+
+def test_user_can_change_password(client):
+    """Verify users can change their password."""
+
+    client.post(
+        "/api/v1/auth/register",
+        json={
+            "full_name": "Test Student",
+            "email": "student@example.com",
+            "password": "TestPass123!",
+        },
+    )
+
+    login = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "student@example.com",
+            "password": "TestPass123!",
+        },
+    )
+
+    token = login.json()["access_token"]
+
+    response = client.put(
+        "/api/v1/auth/change-password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "current_password": "TestPass123!",
+            "new_password": "NewPass123!",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["message"] == "Password changed successfully."
+
+    new_login = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "student@example.com",
+            "password": "NewPass123!",
+        },
+    )
+
+    assert new_login.status_code == 200
+
+
+def test_password_change_rejects_wrong_current_password(client):
+    """Verify an incorrect current password is rejected."""
+
+    client.post(
+        "/api/v1/auth/register",
+        json={
+            "full_name": "Test Student",
+            "email": "student@example.com",
+            "password": "TestPass123!",
+        },
+    )
+
+    login = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "student@example.com",
+            "password": "TestPass123!",
+        },
+    )
+
+    token = login.json()["access_token"]
+
+    response = client.put(
+        "/api/v1/auth/change-password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "current_password": "WrongPass123!",
+            "new_password": "NewPass123!",
+        },
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Current password is incorrect."

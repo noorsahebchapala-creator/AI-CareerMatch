@@ -1,5 +1,5 @@
 
-"""Pydantic schemas for PDF resume upload and extracted text review."""
+"""Pydantic schemas for PDF resume upload and history."""
 
 from typing import Literal
 
@@ -40,3 +40,32 @@ class ResumeUploadResponse(BaseModel):
     education: str | None = None
     projects: str | None = None
     experience: str | None = None
+
+
+class ResumeHistoryItem(BaseModel):
+    """Summary of one previously uploaded resume."""
+
+    resume_id: str
+    filename: str
+    file_size_bytes: int
+    page_count: int
+    character_count: int
+    word_count: int
+    extraction_status: Literal["success", "scanned_or_low_text"]
+    created_at: str
+
+
+class ResumeHistoryResponse(BaseModel):
+    """Paginated resume history for the authenticated user."""
+
+    total_records: int
+    total_pages: int
+    current_page: int
+    limit: int
+    items: list[ResumeHistoryItem]
+
+
+class ResumeDetailResponse(ResumeUploadResponse):
+    """Stored resume details with upload timestamp."""
+
+    created_at: str
